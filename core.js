@@ -58,7 +58,7 @@ if(body(c)<=.1*rg(c))r.push(['Doji','neutral']);return r};
 I.cross=d=>{const n=d.length;if(n<4)return 0;if(d[n-1]>0&&(d[n-2]<=0||(n>2&&d[n-3]<=0&&d[n-2]>0)))return 2;if(d[n-1]<0&&d[n-1]>d[n-2]&&d[n-2]>d[n-3]&&d[n-1]+3*(d[n-1]-d[n-2])>=0)return 1;return 0};
 I.maCross=b=>{const c=b.map(x=>x.c),n=c.length;if(n<215)return null;const s=(i,k)=>{let t=0;for(let j=i-k+1;j<=i;j++)t+=c[j];return t/k},d=[];for(let i=n-12;i<n;i++)d.push(s(i,50)-s(i,200));
 const L=11,o={golden:null,goldenAgo:null,death:null,deathAgo:null};
-for(let k=L;k>=1;k--){if(d[L]>0&&d[k]>0&&d[k-1]<=0){o.golden='crossed';o.goldenAgo=L-k;break}}
+for(let k=L;k>=1;k--){if(d[L]>0&&d[k]>0&&d[k-1]<=0){o.golden='crossed';o.goldenAgo=L-k;const ix=n-12+k;o.goldenWeak=c[ix]<Math.min(s(ix,50),s(ix,200));break}}
 for(let k=L;k>=1;k--){if(d[L]<0&&d[k]<0&&d[k-1]>=0){o.death='crossed';o.deathAgo=L-k;break}}
 if(!o.golden&&d[L]<0&&I.cross(d.slice(-6))===1)o.golden='approaching';
 if(!o.death&&d[L]>0&&I.cross(d.slice(-6).map(x=>-x))===1)o.death='approaching';return o};
@@ -79,7 +79,7 @@ const ms=I.cross(mh.slice(-6)),r2=I.cross(d),need=f.timing==='at'?2:1,mo=ms>=nee
 const ok=nd==='macd'?mo:nd==='rsi'?ro:nd==='both'?mo&&ro:mo||ro,chips=nd==='macd'?['MACD '+L[ms]]:nd==='rsi'?[rl+L[r2]]:['MACD '+L[ms],rl+L[r2]];
 return{ok:ok?1:0,score:nd==='macd'?ms*50:nd==='rsi'?r2*50:Math.round((ms+r2)/4*100),chips}}
 if(f.strat==='golden'){const m=I.maCross(b);if(!m)return{ok:0};const cr=m.golden==='crossed',ap=m.golden==='approaching';
-return{ok:(f.gcTiming==='at'?cr:cr||ap)?1:0,score:cr?100-m.goldenAgo*5:ap?40:0,chips:[cr?'Golden cross '+(m.goldenAgo===0?'today':m.goldenAgo+' candles ago'):ap?'Golden cross approaching':'No golden cross']}}
+return{ok:(f.gcTiming==='at'?cr:cr||ap)?1:0,score:cr?100-m.goldenAgo*5:ap?40:0,chips:[cr?'Golden cross '+(m.goldenAgo===0?'today':m.goldenAgo+' candles ago')+(m.goldenWeak?' (price below averages, weak)':''):ap?'Golden cross approaching':'No golden cross']}}
 if(f.strat==='ichi'){const x=I.ichi(b);if(!x)return{ok:0};return{ok:x.score>=+f.ichiMin?1:0,score:x.score,chips:x.met}}
 return{ok:0}};
 /* ---------- scoring ---------- */
@@ -91,7 +91,7 @@ const v20=avg(b.slice(-20).map(x=>x.v)),v5=avg(b.slice(-5).map(x=>x.v)),v50=avg(
 const r=c.slice(-64).map((x,i,a)=>i?(x/a[i-1]-1)*100:0).slice(1),sig=I.sd(r),exp5=sig*Math.sqrt(5),drift3m=(c[n-1]/c[Math.max(0,n-64)]-1)*100,rng=avg(b.slice(-63).map(x=>(x.h-x.l)/x.c*100));
 let beta=null;if(spy){const m=new Map(spy.map(x=>[x.t.slice(0,10),x.c])),pr=[];let pc=null,ps=null;for(const x of b.slice(-253)){const s=m.get(x.t.slice(0,10));if(s==null)continue;if(pc!=null)pr.push([x.c/pc-1,s/ps-1]);pc=x.c;ps=s}
 if(pr.length>60){const mx=avg(pr.map(p=>p[1])),my=avg(pr.map(p=>p[0]));let cv=0,vv=0;pr.forEach(p=>{cv+=(p[0]-my)*(p[1]-mx);vv+=(p[1]-mx)**2});beta=vv?cv/vv:null}}
-const pats=I.pat(b),bull=pats.filter(p=>p[1]==='bull').length,bear=pats.filter(p=>p[1]==='bear').length;
+const pats=window.CXP?window.CXP.last(b).map(e=>[e.nm,e.dr,e.w]):I.pat(b),bull=pats.filter(p=>p[1]==='bull').length,bear=pats.filter(p=>p[1]==='bear').length;
 const lv=I.levels(b).filter(x=>x.n>=2).map(x=>x.p),sup=lv.filter(p=>p<L.c).pop(),res=lv.find(p=>p>L.c);
 const roc3=(c[n-1]/c[n-4]-1)*100,histUp=mc.h[n-1]>mc.h[n-2],rsiUp=rsi>rs[n-3],bounce=L.c>b[n-2].c,near=sup&&(L.c/sup-1)*100<3,broke=lv.some(p=>b[n-4].c>p&&L.c<p*.99);
 const mom=.4*cl(vr/2)+.35*cl((roc3+2)/6)+.25*cl(Math.log10((v20||1)/250000));
@@ -103,8 +103,8 @@ const dcs=ma&&ma.death?(ma.death==='crossed'?'crossed':'approaching'):null,pen=d
 const codex=Math.max(0,Math.round(100*(.35*mom+.25*osc+.2*sr+.12*os+.08*pf))-pen);
 const mx=I.cross(mc.h.slice(-6)),mxb=I.cross(mc.h.slice(-6).map(x=>-x));let rx=0;{const dd=[];let okd=true;for(let i=n-6;i<n&&okd;i++){let s=0;for(let k=i-8;k<=i;k++){if(rs[k]==null){okd=false;break}s+=rs[k]}if(okd)dd.push(rs[i]-s/9)}if(okd)rx=I.cross(dd)}
 const G=[],B=[],ad=(l,nm,w)=>l.push({n:nm,w}),wp={'Morning Star':70,'Bullish Engulfing':65,'Piercing Line':55,'Hammer':50,'Evening Star':70,'Bearish Engulfing':65,'Dark Cloud Cover':55,'Shooting Star':50};
-pats.forEach(p=>{if(p[1]==='bull')ad(G,p[0],wp[p[0]]);if(p[1]==='bear')ad(B,p[0],wp[p[0]])});
-if(ma&&ma.golden==='crossed')ad(G,ma.goldenAgo<=2?'Golden cross':'Golden cross ('+ma.goldenAgo+' candles ago)',ma.goldenAgo<=2?95:75);else if(ma&&ma.golden==='approaching')ad(G,'Golden cross approaching',60);
+pats.forEach(p=>{if(p[1]==='bull')ad(G,p[0],p[2]||wp[p[0]]||50);if(p[1]==='bear')ad(B,p[0],p[2]||wp[p[0]]||50)});
+if(ma&&ma.golden==='crossed'){const wk=ma.goldenWeak;ad(G,(ma.goldenAgo<=2?'Golden cross':'Golden cross ('+ma.goldenAgo+' candles ago)')+(wk?' (price below averages)':''),wk?(ma.goldenAgo<=2?60:50):(ma.goldenAgo<=2?95:75));if(wk)ad(B,'Golden cross formed below the averages',60)}else if(ma&&ma.golden==='approaching')ad(G,'Golden cross approaching',60);
 if(mx===2)ad(G,'MACD bullish crossover',60);else if(mx===1)ad(G,'MACD approaching crossover',40);
 if(rx===2)ad(G,'RSI bullish crossover',45);else if(rx===1)ad(G,'RSI approaching crossover',30);
 if(rsi<=30)ad(G,'RSI oversold',50);if(near&&bounce)ad(G,'Bouncing off support',55);if(vr>1.5)ad(G,'Volume surge',35);

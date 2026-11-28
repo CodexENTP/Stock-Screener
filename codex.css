@@ -32,4 +32,16 @@ dialog{width:min(520px,92vw);background:var(--panel);color:var(--text);border:1p
 #wrap{position:relative;height:calc(100vh - 215px);min-height:560px;background:#0e1726;border:1px solid var(--line);border-radius:8px;overflow:hidden}#cw{position:absolute;inset:0}#ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .lg{position:absolute;left:10px;font:12px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif;color:#d1d4dc;white-space:nowrap;text-shadow:0 0 4px #0e1726,0 0 4px #0e1726}.lg b{font-weight:600}.lg .t{color:#d1d4dc;font-size:13px}
 .ic{position:absolute;width:22px;height:22px;border-radius:50%;background:#1b2638;border:1px solid #9aa0a6;display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:help;box-shadow:0 1px 4px rgba(0,0,0,.5)}.ic svg{width:14px;height:14px}
-.tglbar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;margin:0 0 8px;color:var(--muted);font-size:12px}.tglbar label{display:flex;gap:5px;align-items:center;margin:0;color:var(--text);cursor:pointer;font-size:12px}.tglbar input[type=checkbox]{width:auto}.tglbar select,.tglbar input[type=number]{width:auto;padding:4px 6px;font-size:12px}.tglbar:empty{display:none}
+
+
+.tglbar{display:flex;flex-wrap:wrap;gap:8px 0;align-items:stretch;margin:0 0 8px;color:var(--muted);font-size:12px}.tglbar:empty{display:none}
+.tgrp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 14px 2px 0;margin-right:14px;border-right:1px solid var(--line)}.tgrp:last-child{border-right:0}
+.gname{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent2);margin-right:2px}
+.tgl{display:flex;align-items:center;gap:6px;margin:0;padding:4px 9px;border:1px solid var(--line);border-radius:7px;background:#06152a;color:var(--muted);cursor:pointer;font-size:12px}.tgl.on{border-color:var(--accent);background:rgba(193,123,61,.14);color:var(--text)}
+.tgl input[type=checkbox]{width:auto;margin:0}.tgl input[type=number],.tglbar select{width:auto;padding:3px 5px;font-size:12px}
+.tglbar .b.sm{margin-right:6px}
+.pop{position:absolute;width:320px;max-height:70%;overflow:auto;background:#101b2e;border:1px solid #2a3547;border-radius:10px;padding:10px 12px;pointer-events:auto;box-shadow:0 8px 28px rgba(0,0,0,.55);z-index:5;font:12.5px/1.5 -apple-system,"Segoe UI",Roboto,sans-serif;color:#d1d4dc}
+.pop .ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:var(--muted)}.pop .x{background:none;border:0;color:#b2b5be;font-size:18px;line-height:1;cursor:pointer;padding:0 4px}
+.pop .pi{padding:7px 0;border-top:1px solid #1f2d44}.pop .pt{font-weight:700;margin-bottom:2px}.pop .pm{color:#c3c8d2}.pop .pw{margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(255,179,0,.12);border:1px solid rgba(255,179,0,.45);color:#ffd27a}
+.ic .wb{position:absolute;top:-6px;right:-6px;width:12px;height:12px;border-radius:50%;background:#ffb300;color:#111;font:700 9px/12px sans-serif;text-align:center}
+.lg.rt{left:auto;right:78px;text-align:right}
