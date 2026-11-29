@@ -15,3 +15,4 @@ API keys are typed into Settings and stay in your browser. Never commit them.
 Some browsers block calls from a page opened as a file; if so, use GitHub Pages or run `python -m http.server` in this folder.
 
 - patterns.js: candlestick pattern and chart formation detection used by the chart window and the screener signals
+- Chart option "Detected Formation" draws the most recent (or previous) formation with its levels; formations are only offered on the 1D, 4H and 2H charts.

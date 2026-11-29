@@ -45,3 +45,11 @@ dialog{width:min(520px,92vw);background:var(--panel);color:var(--text);border:1p
 .pop .pi{padding:7px 0;border-top:1px solid #1f2d44}.pop .pt{font-weight:700;margin-bottom:2px}.pop .pm{color:#c3c8d2}.pop .pw{margin-top:6px;padding:6px 8px;border-radius:6px;background:rgba(255,179,0,.12);border:1px solid rgba(255,179,0,.45);color:#ffd27a}
 .ic .wb{position:absolute;top:-6px;right:-6px;width:12px;height:12px;border-radius:50%;background:#ffb300;color:#111;font:700 9px/12px sans-serif;text-align:center}
 .lg.rt{left:auto;right:78px;text-align:right}
+
+.pop .pm{white-space:pre-line}.tgl.dis{opacity:.45;cursor:not-allowed}.tgl select{margin-left:2px}
+
+.tw table th:first-child,.tw table td:first-child{position:sticky;left:0;z-index:2;background:#0c1d35;box-shadow:2px 0 0 var(--line)}
+.tw table th:first-child{z-index:4;top:0;background:#102640}
+.tw table tr:hover td:first-child{background:#13294a}
+
+.ohlcbox{position:absolute;top:8px;right:86px;z-index:12;text-align:right;font:12px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif;color:#d1d4dc;background:rgba(14,23,38,.85);border:1px solid #1f2d44;border-radius:6px;padding:3px 9px;pointer-events:none;white-space:nowrap}.ohlcbox:empty{display:none}

@@ -62,6 +62,30 @@ for(let k=L;k>=1;k--){if(d[L]>0&&d[k]>0&&d[k-1]<=0){o.golden='crossed';o.goldenA
 for(let k=L;k>=1;k--){if(d[L]<0&&d[k]<0&&d[k-1]>=0){o.death='crossed';o.deathAgo=L-k;break}}
 if(!o.golden&&d[L]<0&&I.cross(d.slice(-6))===1)o.golden='approaching';
 if(!o.death&&d[L]>0&&I.cross(d.slice(-6).map(x=>-x))===1)o.death='approaching';return o};
+I.crossScore=(b,dir,idx)=>{const n=b.length,i=idx==null?n-1:idx;if(i<215||i>=n)return null;
+const g=dir==='golden',sg=g?1:-1,c=b.slice(0,i+1).map(x=>x.c),sm=(k,e)=>{let t=0;for(let j=e-k+1;j<=e;j++)t+=c[j];return t/k},cl=(x,a=0,z=1)=>Math.max(a,Math.min(z,x)),pc=x=>(x*100).toFixed(1)+'%';
+const s50=[],s200=[];for(let j=i-14;j<=i;j++){s50.push(sm(50,j));s200.push(sm(200,j))}const d=s50.map((x,j)=>x-s200[j]),L=14,W=g?['above','rising','bullish']:['below','falling','bearish'];
+let age=null;for(let k=L;k>=L-9;k--){if(g?(d[L]>0&&d[k]>0&&d[k-1]<=0):(d[L]<0&&d[k]<0&&d[k-1]>=0)){age=L-k;break}}
+const gapNow=Math.abs(d[L]),gap5=Math.abs(d[L-5]),gapPct=gapNow/s200[L],tight=gap5>0?(gap5-gapNow)/gap5:0;let stage=null,est=null;
+if(age!=null)stage='confirmed';else if(g?d[L]<0:d[L]>0){const closing=g?d[L]>d[L-5]:d[L]<d[L-5],trend=g?s50[L]>s50[L-5]:s50[L]<s50[L-5],rate=(gap5-gapNow)/5;if(rate>0)est=Math.ceil(gapNow/rate);if(closing&&trend&&gapPct<=.05&&(gapPct<=.03||(est!=null&&est<=30)))stage='early'}
+if(!stage)return null;const parts=[],add=(nm,pts,max,note)=>parts.push({n:nm,pts,max,note});
+if(stage==='confirmed')add('Moving Average Crossover',age<=5?25:20,25,`SMA 50 crossed ${W[0]} SMA 200 ${age===0?'on this candle':age+' candles ago'}.`);
+else add('Moving Average Crossover',Math.round(25*.72*(.6*cl(1-gapPct/.05)+.4*cl(tight/.2))),25,`Early stage: SMA 50 is ${pc(gapPct)} ${g?'below':'above'} SMA 200 and the gap is narrowing${est?', roughly '+est+' candles to cross at this pace':''}.`);
+const sl50=(s50[L]-s50[L-10])/s50[L-10]*sg;let up=0;for(let j=L-9;j<=L;j++)if((s50[j]-s50[j-1])*sg>0)up++;
+add('SMA 50 Slope',Math.round(15*(.5*cl(sl50/.03)+.5*cl((up/10-.5)/.5))),15,`SMA 50 ${sl50>=0?'is '+W[1]:'is moving the wrong way'} (${(sl50*100).toFixed(1)}% over 10 candles, ${up} of 10 candles moved ${g?'up':'down'}).`);
+const lb=Math.min(20,i-199),s200p=sm(200,i-lb),sl200=(s200[L]-s200p)/s200p*sg;
+add('SMA 200 Slope',sl200>=.005?10:sl200>=-.005?7:sl200>=-.015?3:0,10,`SMA 200 ${sl200>=.005?'is '+W[1]:Math.abs(sl200)<.005?'is flat':'is moving against the signal'} (${(sl200*100).toFixed(1)}% over ${lb} candles).`);
+const sep=(d[L]-d[L-5])/s200[L]*sg;add('MA Separation / Momentum',Math.round(10*cl(sep/.01)),10,`Over 5 candles the gap between SMA 50 and SMA 200 ${sep>=0?'moved '+pc(sep)+' of price in the '+W[2]+' direction':'moved against the signal ('+pc(sep)+' of price)'}.`);
+const mh=I.macd(c).h;let mcr=false;for(let k=i-4;k<=i;k++)if(sg*mh[k]>0&&sg*mh[k-1]<=0)mcr=true;const mpos=sg*mh[i]>0,mimp=sg*(mh[i]-mh[i-2])>0;
+add('MACD Confirmation',mcr?15:mpos&&mimp?12:mpos?8:mimp?7:0,15,mcr?`MACD ${W[2]} crossover within the last 5 candles.`:mpos&&mimp?`MACD histogram is ${W[2]} and strengthening.`:mpos?`MACD histogram is ${W[2]} but not strengthening.`:mimp?'MACD histogram is improving but has not turned yet.':'MACD does not confirm.');
+const rs=I.rsi(c),rv=rs[i],rup=sg*(rv-rs[i-3])>0,ext=g?rv>70:rv<30;let p6=0;if(g?rv>50:rv<50)p6=rup&&!ext?10:6;else if(rup&&(g?rv>=45:rv<=55))p6=3;
+add('RSI Confirmation',p6,10,`RSI is ${rv.toFixed(0)} and ${rup?'moving '+(g?'up':'down'):'not moving '+(g?'up':'down')}${ext?' (extreme level, so credit is reduced)':''}.`);
+const v=b.slice(0,i+1).map(x=>x.v),av=(s,e)=>{let t=0;for(let j=s;j<=e;j++)t+=v[j];return t/(e-s+1)},ratio=av(i-4,i)/(av(i-49,i)||1);let dv=0,tv=0;for(let j=i-9;j<=i;j++){tv+=b[j].v;if(g?b[j].c>b[j].o:b[j].c<b[j].o)dv+=b[j].v}const share=tv?dv/tv:.5;
+add('Volume Confirmation',Math.round(10*(.5*cl((ratio-.9)/.6)+.5*cl((share-.45)/.25))),10,`The last 5 candles' volume is ${ratio.toFixed(2)} times the 50 candle average, and ${(share*100).toFixed(0)}% of the last 10 candles' volume came on ${g?'up':'down'} candles.`);
+const px=c[i],a50=px*sg>s50[L]*sg,a200=px*sg>s200[L]*sg;add('Price Position',a50&&a200?5:a50?3:a200?2:0,5,`Price is ${a50?W[0]:'not '+W[0]} SMA 50 and ${a200?W[0]:'not '+W[0]} SMA 200.`);
+const score=Math.min(100,parts.reduce((s,p)=>s+p.pts,0)),lab=score>=80?'Strong signal':score>=65?'Developing':score>=50?'Moderate':score>=35?'Weak':'Low quality',desc=score>=80?'High-quality crossover with multiple confirmations. Worth prioritizing for review.':score>=65?'Promising setup with most confirmations present.':score>=50?'Some crossover evidence, but mixed confirmations.':score>=35?'Early, incomplete, or poorly confirmed crossover.':'Little evidence supporting a reliable crossover setup.';
+let weak=false;if(g&&stage==='confirmed'){const ci=i-age;weak=c[ci]<Math.min(sm(50,ci),sm(200,ci))}
+return{dir:g?'golden':'death',stage,score,label:lab,desc,parts,age,est,gapPct,weak,name:(stage==='early'?'Early ':'Confirmed ')+(g?'Golden Cross':'Death Cross')}};
 I.ichi=b=>{const n=b.length;if(n<100)return null;const hh=(i,k)=>{let m=-1e18;for(let j=i-k+1;j<=i;j++)if(b[j].h>m)m=b[j].h;return m},ll=(i,k)=>{let m=1e18;for(let j=i-k+1;j<=i;j++)if(b[j].l<m)m=b[j].l;return m};
 const tk=i=>(hh(i,9)+ll(i,9))/2,kj=i=>(hh(i,26)+ll(i,26))/2,sa=i=>(tk(i)+kj(i))/2,sb=i=>(hh(i,52)+ll(i,52))/2,top=i=>Math.max(sa(i-26),sb(i-26)),i=n-1,met=[];let sc=0;
 if(b[i].c>top(i)){sc+=30;met.push('Candle closes above cloud')}
@@ -78,8 +102,8 @@ for(let i=n-6;i<n;i++){if(rs[i]==null)return{ok:0};if(lv!=null)d.push(rs[i]-lv);
 const ms=I.cross(mh.slice(-6)),r2=I.cross(d),need=f.timing==='at'?2:1,mo=ms>=need,ro=r2>=need,L=['no cross','approaching','at crossing'],nd=f.needs,rl='RSI ('+(lv!=null?'level '+lv:'average')+') ';
 const ok=nd==='macd'?mo:nd==='rsi'?ro:nd==='both'?mo&&ro:mo||ro,chips=nd==='macd'?['MACD '+L[ms]]:nd==='rsi'?[rl+L[r2]]:['MACD '+L[ms],rl+L[r2]];
 return{ok:ok?1:0,score:nd==='macd'?ms*50:nd==='rsi'?r2*50:Math.round((ms+r2)/4*100),chips}}
-if(f.strat==='golden'){const m=I.maCross(b);if(!m)return{ok:0};const cr=m.golden==='crossed',ap=m.golden==='approaching';
-return{ok:(f.gcTiming==='at'?cr:cr||ap)?1:0,score:cr?100-m.goldenAgo*5:ap?40:0,chips:[cr?'Golden cross '+(m.goldenAgo===0?'today':m.goldenAgo+' candles ago')+(m.goldenWeak?' (price below averages, weak)':''):ap?'Golden cross approaching':'No golden cross']}}
+if(f.strat==='golden'){const x=I.crossScore(b,'golden');if(!x)return{ok:0};const sOk=f.gcStage==='either'||x.stage===f.gcStage;
+return{ok:sOk&&x.score>=+(f.gcMin||50)?1:0,score:x.score,chips:[x.name+(x.weak?' (price below averages)':''),x.label+' ('+x.score+')']}}
 if(f.strat==='ichi'){const x=I.ichi(b);if(!x)return{ok:0};return{ok:x.score>=+f.ichiMin?1:0,score:x.score,chips:x.met}}
 return{ok:0}};
 /* ---------- scoring ---------- */
@@ -95,24 +119,24 @@ const pats=window.CXP?window.CXP.last(b).map(e=>[e.nm,e.dr,e.w]):I.pat(b),bull=p
 const lv=I.levels(b).filter(x=>x.n>=2).map(x=>x.p),sup=lv.filter(p=>p<L.c).pop(),res=lv.find(p=>p>L.c);
 const roc3=(c[n-1]/c[n-4]-1)*100,histUp=mc.h[n-1]>mc.h[n-2],rsiUp=rsi>rs[n-3],bounce=L.c>b[n-2].c,near=sup&&(L.c/sup-1)*100<3,broke=lv.some(p=>b[n-4].c>p&&L.c<p*.99);
 const mom=.4*cl(vr/2)+.35*cl((roc3+2)/6)+.25*cl(Math.log10((v20||1)/250000));
-const ma=I.maCross(b),gcs=ma&&ma.golden==='crossed'?.2:ma&&ma.golden==='approaching'?.1:0;
+const gx=I.crossScore(b,'golden'),dx=I.crossScore(b,'death'),gcs=gx?(gx.stage==='confirmed'?.2:gx.score>=50?.1:0):0;
 const osc=cl(.35*(rsiUp?1:0)+.3*(histUp?1:0)+.35*cl(bull*.7)-bear*.4+gcs);
 const sr=broke?.1:near?(bounce?1:.45):(res&&(res/L.c-1)*100<3?(vr>1.2?.7:.45):.5);
 const os=.6*cl((50-rsi)/25)+.4*cl(1-dist52/20),pf=ni>0?cl(.5+.5*Math.log10(ni/1e7)/2):ni==null?.5:0;
-const dcs=ma&&ma.death?(ma.death==='crossed'?'crossed':'approaching'):null,pen=dcs==='crossed'?25:dcs==='approaching'?15:0;
+const dcs=dx&&(dx.stage==='confirmed'||dx.score>=50)?dx.stage:null,pen=!dx?0:dx.stage==='confirmed'?25:dx.score>=65?15:dx.score>=50?10:0;
 const codex=Math.max(0,Math.round(100*(.35*mom+.25*osc+.2*sr+.12*os+.08*pf))-pen);
 const mx=I.cross(mc.h.slice(-6)),mxb=I.cross(mc.h.slice(-6).map(x=>-x));let rx=0;{const dd=[];let okd=true;for(let i=n-6;i<n&&okd;i++){let s=0;for(let k=i-8;k<=i;k++){if(rs[k]==null){okd=false;break}s+=rs[k]}if(okd)dd.push(rs[i]-s/9)}if(okd)rx=I.cross(dd)}
 const G=[],B=[],ad=(l,nm,w)=>l.push({n:nm,w}),wp={'Morning Star':70,'Bullish Engulfing':65,'Piercing Line':55,'Hammer':50,'Evening Star':70,'Bearish Engulfing':65,'Dark Cloud Cover':55,'Shooting Star':50};
 pats.forEach(p=>{if(p[1]==='bull')ad(G,p[0],p[2]||wp[p[0]]||50);if(p[1]==='bear')ad(B,p[0],p[2]||wp[p[0]]||50)});
-if(ma&&ma.golden==='crossed'){const wk=ma.goldenWeak;ad(G,(ma.goldenAgo<=2?'Golden cross':'Golden cross ('+ma.goldenAgo+' candles ago)')+(wk?' (price below averages)':''),wk?(ma.goldenAgo<=2?60:50):(ma.goldenAgo<=2?95:75));if(wk)ad(B,'Golden cross formed below the averages',60)}else if(ma&&ma.golden==='approaching')ad(G,'Golden cross approaching',60);
+if(gx&&(gx.stage==='confirmed'||gx.score>=35)){const wk=gx.weak;ad(G,(gx.stage==='confirmed'?'Golden cross':'Early golden cross')+' ('+gx.score+')'+(wk?' (price below averages)':''),Math.round((gx.stage==='confirmed'?60:35)+.35*gx.score)-(wk?20:0));if(wk)ad(B,'Golden cross formed below the averages',60)}
 if(mx===2)ad(G,'MACD bullish crossover',60);else if(mx===1)ad(G,'MACD approaching crossover',40);
 if(rx===2)ad(G,'RSI bullish crossover',45);else if(rx===1)ad(G,'RSI approaching crossover',30);
 if(rsi<=30)ad(G,'RSI oversold',50);if(near&&bounce)ad(G,'Bouncing off support',55);if(vr>1.5)ad(G,'Volume surge',35);
-if(dcs==='crossed')ad(B,'Death cross ('+(ma.deathAgo===0?'today':ma.deathAgo+' candles ago')+')',100);else if(dcs==='approaching')ad(B,'Death cross approaching',80);
+if(dx&&(dx.stage==='confirmed'||dx.score>=35))ad(B,(dx.stage==='confirmed'?'Death cross':'Early death cross')+' ('+dx.score+')',dx.stage==='confirmed'?100:Math.round(50+.3*dx.score));
 if(broke)ad(B,'Breaking support',75);if(mxb===2)ad(B,'MACD bearish crossover',50);if(mc.h[n-1]<0&&!histUp)ad(B,'MACD weakening',40);if(v20<250000)ad(B,'Thin volume',45);
 G.sort((x,y)=>y.w-x.w);B.sort((x,y)=>y.w-x.w);const flags=B.map(x=>x.n);
 const low20=Math.min(...b.slice(-20).map(x=>x.l)),kl=kc.l[n-1];
-return{sigs:{good:G,bad:B},death:dcs,golden:ma&&ma.golden,chg1d:(L.c/b[n-2].c-1)*100,histPos:mc.h[n-1]>0,histUp,price:L.c,asof:L.t,codex,parts:{mom,osc,sr,os,pf},rsi,dist52,low52,high52,v20,vr,sig,tier:api.tierOf(sig),exp5,drift3m,rng,beta,pats,flags,sup,res,aboveKCL:L.c>=kl,zone:[Math.min(low20,kl),Math.max(low20,kl)]}};
+return{sigs:{good:G,bad:B},death:dcs,golden:gx&&gx.stage,gxScore:gx?gx.score:null,dxScore:dx?dx.score:null,chg1d:(L.c/b[n-2].c-1)*100,histPos:mc.h[n-1]>0,histUp,price:L.c,asof:L.t,codex,parts:{mom,osc,sr,os,pf},rsi,dist52,low52,high52,v20,vr,sig,tier:api.tierOf(sig),exp5,drift3m,rng,beta,pats,flags,sup,res,aboveKCL:L.c>=kl,zone:[Math.min(low20,kl),Math.max(low20,kl)]}};
 api.sig4h=b=>{const k=I.kc(b),n=b.length;let pierced=false;for(let i=Math.max(0,n-6);i<n;i++)if(k.l[i]!=null&&b[i].c<k.l[i])pierced=true;return{pierced,pats:I.pat(b)}};
 api.regimeOf=b=>{const c=b.map(x=>x.c),n=c.length,e=(a,k)=>I.ema(a,k)[n-1],s=k=>avg(c.slice(-k)),mh=I.macd(c).h[n-1],rs=I.rsi(c)[n-1];
 const pts=(c[n-1]>e(c,20)?1:-1)+(c[n-1]>s(50)?1:-1)+(n>=200?(c[n-1]>s(200)?1:-1):0)+(rs>55?1:rs<45?-1:0)+(mh>0?1:-1);

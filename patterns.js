@@ -148,67 +148,110 @@ add('Deliberation (Stalled Pattern)','bear',55,i=>i>=2&&T(i-2)>0&&up(i-2)&&up(i-
 for(let i=6;i<n;i++)for(const d of D){let r=null;try{r=d.f(i)}catch(e){}if(r)out.push({nm:d.nm,dr:d.dr,w:d.w,k:d.k,i,idx:r,msg:M[d.nm]||''})}
 return out}
 /* ---------- chart formations ---------- */
+const GD={
+'Cup and Handle':['the handle high (rim resistance)','the handle low (support)','Look for the breakout at the handle. If price closes below the handle low (the support level) instead, the pattern has failed.'],
+'Ascending Triangle':['the flat top resistance','the rising support line','A breakout on rising volume is more convincing. A close below the rising support line fails the pattern.'],
+'Bullish Flag':['the upper flag line','the lower flag line','The flag should be a brief, shallow pause after a sharp rise. A close below the lower flag line fails it.'],
+'Bullish Pennant':['the upper pennant line','the lower pennant line','The pennant should tighten quickly after a sharp rise. A close below the lower line fails it.'],
+'Falling Wedge':['the upper falling trendline','the lower falling trendline','Wedges often break out near the apex. A close below the lower trendline fails the pattern.'],
+'Double Bottom':['the neckline (the peak between the two lows)','the lower of the two lows','The second low should hold above or near the first. A close below the lower low fails the pattern.'],
+'Triple Bottom':['the highest peak between the lows','the lowest of the three lows','Three tests of the same floor make it important. A close below the lowest low fails the pattern.'],
+'Inverse Head and Shoulders':['the neckline','the head low','The right shoulder should hold above the head. A close below the head low fails the pattern.'],
+'Rounding Bottom':['the rim','the lowest point of the saucer','These form slowly, so patience matters. A close below the saucer low fails the pattern.'],
+'Bump and Run Reversal':['the lead-in trendline (already broken)','the low of the bump','The break of the trendline is the signal. A close below the low of the bump fails the reversal.'],
+'Bullish Rectangle':['the top of the range','the bottom of the range','Price has been moving sideways between two levels. A close below the bottom of the range fails the bullish read.'],
+'Diamond Bottom':['the upper boundary','the lower boundary','Look for a break out of the narrowing second half. A close below the lower boundary fails the bullish read.'],
+'Descending Triangle':['the flat bottom support','the falling resistance line','A breakdown on rising volume is more convincing. A close above the falling resistance line fails the pattern.'],
+'Bearish Flag':['the lower flag line','the upper flag line','The flag should be a brief, shallow bounce after a sharp drop. A close above the upper flag line fails it.'],
+'Bearish Pennant':['the lower pennant line','the upper pennant line','The pennant should tighten quickly after a sharp drop. A close above the upper line fails it.'],
+'Rising Wedge':['the lower rising trendline','the upper rising trendline','Wedges often break near the apex. A close above the upper trendline fails the pattern.'],
+'Double Top':['the neckline (the low between the two peaks)','the higher of the two peaks','The second peak should stall near the first. A close above the higher peak fails the pattern.'],
+'Triple Top':['the lowest trough between the peaks','the highest of the three peaks','Three failed attempts at the same ceiling make it important. A close above the highest peak fails the pattern.'],
+'Head and Shoulders':['the neckline','the head high','The right shoulder should stay below the head. A close above the head high fails the pattern.'],
+'Rounding Top':['the base support level','the highest point of the dome','These form slowly, so patience matters. A close above the dome high fails the pattern.'],
+'Bearish Bump and Run Reversal':['the lead-in trendline (already broken)','the high of the bump','The break of the trendline is the signal. A close above the high of the bump fails the reversal.'],
+'Bearish Rectangle':['the bottom of the range','the top of the range','Price has been moving sideways between two levels. A close above the top of the range fails the bearish read.'],
+'Diamond Top':['the lower boundary','the upper boundary','Look for a break out of the narrowing second half. A close above the upper boundary fails the bearish read.']};
 function formations(b){const n=b.length,out=[];if(n<45)return out;const H=b.map(x=>x.h),Lw=b.map(x=>x.l),C=b.map(x=>x.c),K=4,ph=[],pl=[];
 for(let i=K;i<n-K;i++){let a=true,z=true;for(let k=1;k<=K;k++){if(H[i]<H[i-k]||H[i]<=H[i+k])a=false;if(Lw[i]>Lw[i-k]||Lw[i]>=Lw[i+k])z=false}if(a)ph.push(i);if(z)pl.push(i)}
 const near=(a,c,t)=>Math.abs(a-c)/((a+c)/2)<=t,minL=(a,c)=>{let m=a;for(let i=a;i<=c;i++)if(Lw[i]<Lw[m])m=i;return m},maxH=(a,c)=>{let m=a;for(let i=a;i<=c;i++)if(H[i]>H[m])m=i;return m};
-const reg=(pts)=>{const m=pts.length,sx=avg(pts.map(p=>p[0])),sy=avg(pts.map(p=>p[1]));let nu=0,de=0;pts.forEach(p=>{nu+=(p[0]-sx)*(p[1]-sy);de+=(p[0]-sx)**2});const s=de?nu/de:0;return{s,a:sy-s*sx}};
-const brk=(from,fn,max=30)=>{for(let i=from+1;i<n&&i<=from+max;i++)if(fn(i))return i;return -1};
-const push=(nm,dr,w,end,lvl,bi,extra)=>out.push({nm,dr,w,k:'formation',i:end,idx:[end],lvl,msg:M[nm]+(lvl!=null?` Key level: ${lvl.toFixed(2)}.`:'')+(bi>=0?` A breakout was confirmed on ${b[bi].t.slice(0,10)}.`:' No breakout yet.')+(extra||''),bi});
+const reg=(pts)=>{const sx=avg(pts.map(p=>p[0])),sy=avg(pts.map(p=>p[1]));let nu=0,de=0;pts.forEach(p=>{nu+=(p[0]-sx)*(p[1]-sy);de+=(p[0]-sx)**2});const s=de?nu/de:0;return{s,a:sy-s*sx}};
 const prior=(a,dir,look=30,pct=.07)=>{const s=Math.max(0,a-look);return dir>0?Math.min(...C.slice(s,a+1))<=C[a]/(1+pct):Math.max(...C.slice(s,a+1))>=C[a]/(1-pct)};
-/* double / triple tops and bottoms */
-for(const[dir,piv,pr] of [[1,pl,H],[-1,ph,Lw]]){const P=piv,V=i=>dir>0?Lw[i]:H[i],bottom=dir>0;
-const tri=new Set();
+const at=(l,x)=>l[2]===l[0]?l[1]:l[1]+(l[3]-l[1])*(x-l[0])/(l[2]-l[0]),f2=x=>x.toFixed(2),dt=i=>b[i].t.slice(0,10);
+function post(ev){const g=ev.g,bull=ev.dr==='bull',t=g.lines.find(l=>l[4]==='trig'),f=g.lines.find(l=>l[4]==='fail'),e=ev.i,gd=GD[ev.nm]||['the breakout level','the failure level',''];
+let conf=g.conf!=null?g.conf:-1,fl=-1;for(let i=e+1;i<n;i++){const c=C[i];if(conf<0&&(bull?c>at(t,i):c<at(t,i)))conf=i;if(fl<0&&(bull?c<at(f,i):c>at(f,i)))fl=i}
+const st=fl>=0&&(conf<0||fl<conf)?'failed':conf>=0&&fl>=0?'confirmed, then failed':conf>=0?'confirmed':'forming';ev.status=st;ev.conf=conf;ev.fail=fl;ev.lvl=at(t,e);
+const tp=at(t,e),fp=at(f,e),dir=bull?['above','below']:['below','above'],now=at(t,n-1);
+let s1=st==='forming'?'Forming. Price has not closed beyond either level yet.':st==='confirmed'?`Breakout confirmed on ${dt(conf)} (closed ${dir[0]} ${gd[0]}).`:st==='failed'?`Failed on ${dt(fl)}. Price closed ${dir[1]} ${gd[1]} before any breakout.`:`Broke out on ${dt(conf)}, then failed on ${dt(fl)} (closed ${dir[1]} ${gd[1]}).`;
+const L=[M[ev.nm]||'',`Status: ${s1}`,`Breakout level: ${f2(tp)} at completion (${gd[0]}). A close ${dir[0]} it is the trigger.${st==='forming'&&Math.abs(now-tp)>.005*tp?' The line is now at '+f2(now)+'.':''}`,`Failure level: ${f2(fp)} at completion (${gd[1]}). A close ${dir[1]} it means the formation has failed.`];
+if(g.target!=null)L.push(`Rough measured-move target: ${f2(g.target)} (the pattern height added to the breakout level). Use it only as a reference.`);if(gd[2])L.push(gd[2]);ev.msg=L.join('\n')}
+const push=(nm,dr,w,end,g)=>{const ev={nm,dr,w,k:'formation',i:end,idx:[end],g};post(ev);out.push(ev)};
+/* double and triple tops and bottoms */
+for(const bottom of [true,false]){const P=bottom?pl:ph,V=i=>bottom?Lw[i]:H[i],X=i=>bottom?H[i]:Lw[i],ex=(a,c)=>bottom?maxH(a,c):minL(a,c),tri=new Set(),lo=bottom?'l':'h',hi=bottom?'h':'l',dr=bottom?'bull':'bear';
 for(let j=2;j<P.length;j++){const a=P[j-2],m=P[j-1],c=P[j];if(c-a<15||c-a>140||!near(V(a),V(c),.03)||!near(V(a),V(m),.03)||!near(V(m),V(c),.03))continue;
- const ex=bottom?maxH(a,c):minL(a,c),lv=bottom?H[ex]:Lw[ex];if(Math.abs(lv/V(m)-1)<.05)continue;if(!(bottom?prior(a,-1):prior(a,1)))continue;
- const bi=brk(c,i=>bottom?C[i]>lv:C[i]<lv);tri.add(c);push(bottom?'Triple Bottom':'Triple Top',bottom?'bull':'bear',70,c,lv,bi)}
+ const e1=ex(a,m),e2=ex(m,c),lv=bottom?Math.max(X(e1),X(e2)):Math.min(X(e1),X(e2));if(Math.abs(lv/V(m)-1)<.05)continue;if(!(bottom?prior(a,-1):prior(a,1)))continue;
+ const xt=bottom?Math.min(V(a),V(m),V(c)):Math.max(V(a),V(m),V(c));tri.add(c);
+ push(bottom?'Triple Bottom':'Triple Top',dr,70,c,{pts:[[a,V(a),'1',lo],[m,V(m),'2',lo],[c,V(c),'3',lo],[e1,X(e1),'',hi],[e2,X(e2),'',hi]],lines:[[a,V(a),e1,X(e1),'edge'],[e1,X(e1),m,V(m),'edge'],[m,V(m),e2,X(e2),'edge'],[e2,X(e2),c,V(c),'edge'],[a,lv,c,lv,'trig',1],[a,xt,c,xt,'fail',1]],target:bottom?lv+(lv-xt):lv-(xt-lv)})}
 for(let j=1;j<P.length;j++){const a=P[j-1],c=P[j];if(c-a<8||c-a>80||!near(V(a),V(c),.03)||tri.has(c))continue;
- const ex=bottom?maxH(a,c):minL(a,c),lv=bottom?H[ex]:Lw[ex];if(Math.abs(lv/V(a)-1)<.05)continue;if(!(bottom?prior(a,-1):prior(a,1)))continue;
+ const e1=ex(a,c),lv=X(e1);if(Math.abs(lv/V(a)-1)<.05)continue;if(!(bottom?prior(a,-1):prior(a,1)))continue;
  let clean=true;for(let i=a;i<=c;i++)if(bottom?Lw[i]<Math.min(Lw[a],Lw[c])*.985:H[i]>Math.max(H[a],H[c])*1.015)clean=false;if(!clean)continue;
- const bi=brk(c,i=>bottom?C[i]>lv:C[i]<lv);push(bottom?'Double Bottom':'Double Top',bottom?'bull':'bear',65,c,lv,bi)}}
-/* head and shoulders / inverse */
-for(const bottom of [false,true]){const P=bottom?pl:ph,V=i=>bottom?Lw[i]:H[i],O=bottom?ph:pl;
+ const xt=bottom?Math.min(V(a),V(c)):Math.max(V(a),V(c));
+ push(bottom?'Double Bottom':'Double Top',dr,65,c,{pts:[[a,V(a),bottom?'Low 1':'High 1',lo],[e1,lv,bottom?'Peak':'Trough',hi],[c,V(c),bottom?'Low 2':'High 2',lo]],lines:[[a,V(a),e1,lv,'edge'],[e1,lv,c,V(c),'edge'],[a,lv,c,lv,'trig',1],[a,xt,c,xt,'fail',1]],target:bottom?lv+(lv-xt):lv-(xt-lv)})}}
+/* head and shoulders and inverse */
+for(const bottom of [false,true]){const P=bottom?pl:ph,V=i=>bottom?Lw[i]:H[i],lo=bottom?'l':'h',hi=bottom?'h':'l',dr=bottom?'bull':'bear';
 for(let j=2;j<P.length;j++){const a=P[j-2],m=P[j-1],c=P[j];if(m-a<5||c-m<5||c-a>130)continue;const hd=bottom?V(m)<V(a)*.97&&V(m)<V(c)*.97:V(m)>V(a)*1.03&&V(m)>V(c)*1.03;if(!hd||!near(V(a),V(c),.06))continue;
  const t1=bottom?maxH(a,m):minL(a,m),t2=bottom?maxH(m,c):minL(m,c),v1=bottom?H[t1]:Lw[t1],v2=bottom?H[t2]:Lw[t2];if(!near(v1,v2,.06)||!(bottom?prior(a,-1,40,.06):prior(a,1,40,.06)))continue;
- const sl=(v2-v1)/(t2-t1),line=x=>v1+sl*(x-t1),bi=brk(c,i=>bottom?C[i]>line(i):C[i]<line(i),25);push(bottom?'Inverse Head and Shoulders':'Head and Shoulders',bottom?'bull':'bear',80,c,line(c),bi)}}
+ const neck=[t1,v1,t2,v2],nh=Math.abs(at(neck,m)-V(m)),tg=bottom?at(neck,c)+nh:at(neck,c)-nh;
+ push(bottom?'Inverse Head and Shoulders':'Head and Shoulders',dr,80,c,{pts:[[a,V(a),'Left shoulder',lo],[m,V(m),'Head',lo],[c,V(c),'Right shoulder',lo],[t1,v1,'',hi],[t2,v2,'',hi]],lines:[[a,V(a),t1,v1,'edge'],[t1,v1,m,V(m),'edge'],[m,V(m),t2,v2,'edge'],[t2,v2,c,V(c),'edge'],[t1,v1,t2,v2,'trig',1],[m,V(m),c,V(m),'fail',1]],target:tg})}}
 /* triangles, rectangles, wedges */
 const seen=new Set();
 for(const e of [...ph,...pl].sort((x,y)=>x-y)){for(const len of [45,80]){const s=Math.max(0,e-len),hs=ph.filter(i=>i>=s&&i<=e).slice(-4),ls=pl.filter(i=>i>=s&&i<=e).slice(-4);if(hs.length<2||ls.length<2)continue;
  const f=Math.min(hs[0],ls[0]),span=e-f;if(span<15)continue;const hv=hs.map(i=>H[i]),lv=ls.map(i=>Lw[i]),mh=avg(hv),ml=avg(lv),tH=(hv[hv.length-1]-hv[0])/mh,tL=(lv[lv.length-1]-lv[0])/ml;
  const flatH=hv.every(v=>near(v,mh,.015))&&Math.abs(tH)<=.015,flatL=lv.every(v=>near(v,ml,.015))&&Math.abs(tL)<=.015,inc=a=>a.every((v,i)=>!i||v>a[i-1]),dec=a=>a.every((v,i)=>!i||v<a[i-1]),key=k=>k+':'+Math.floor(e/6);
- const rH=reg(hs.map(i=>[i,H[i]])),rL=reg(ls.map(i=>[i,Lw[i]])),w0=(rH.a+rH.s*f)-(rL.a+rL.s*f),w1=(rH.a+rH.s*e)-(rL.a+rL.s*e),conv=w0>0&&w1>0&&w1<.75*w0;
- const last=C[Math.min(n-1,e)];
- if(flatH&&ls.length>=3&&tL>=.04&&inc(lv)&&last<=mh*1.01&&last>=mh*.9&&!seen.has(key('at'))){seen.add(key('at'));push('Ascending Triangle','bull',60,e,mh,brk(e,i=>C[i]>mh))}
- else if(flatL&&hs.length>=3&&tH<=-.04&&dec(hv)&&last>=ml*.99&&last<=ml*1.1&&!seen.has(key('dt'))){seen.add(key('dt'));push('Descending Triangle','bear',60,e,ml,brk(e,i=>C[i]<ml))}
- else if(flatH&&flatL&&span>=20&&(mh-ml)/ml>=.03&&(mh-ml)/ml<=.25&&!seen.has(key('rc'))){const pre=C[Math.max(0,f-20)],dir=C[f]>pre*1.05?1:C[f]<pre*.95?-1:0;if(dir){seen.add(key('rc'));push(dir>0?'Bullish Rectangle':'Bearish Rectangle',dir>0?'bull':'bear',55,e,dir>0?mh:ml,brk(e,i=>dir>0?C[i]>mh:C[i]<ml))}}
- else if(conv&&hs.length>=3&&ls.length>=3&&dec(hv)&&dec(lv)&&tH<=-.03&&tL<=-.015&&!seen.has(key('fw'))){seen.add(key('fw'));const lvl=rH.a+rH.s*e;push('Falling Wedge','bull',65,e,lvl,brk(e,i=>C[i]>rH.a+rH.s*i))}
- else if(conv&&hs.length>=3&&ls.length>=3&&inc(hv)&&inc(lv)&&tH>=.015&&tL>=.03&&!seen.has(key('rw'))){seen.add(key('rw'));const lvl=rL.a+rL.s*e;push('Rising Wedge','bear',65,e,lvl,brk(e,i=>C[i]<rL.a+rL.s*i))}}}
+ const rH=reg(hs.map(i=>[i,H[i]])),rL=reg(ls.map(i=>[i,Lw[i]])),w0=(rH.a+rH.s*f)-(rL.a+rL.s*f),w1=(rH.a+rH.s*e)-(rL.a+rL.s*e),conv=w0>0&&w1>0&&w1<.75*w0,last=C[Math.min(n-1,e)];
+ const pts=[...hs.map(i=>[i,H[i],'','h']),...ls.map(i=>[i,Lw[i],'','l'])],up=x=>rH.a+rH.s*x,dn=x=>rL.a+rL.s*x;
+ if(flatH&&ls.length>=3&&tL>=.04&&inc(lv)&&last<=mh*1.01&&last>=mh*.9&&!seen.has(key('at'))){seen.add(key('at'));push('Ascending Triangle','bull',60,e,{pts,lines:[[hs[0],mh,e,mh,'trig',1],[ls[0],dn(ls[0]),e,dn(e),'fail',1]],target:mh+(mh-lv[0])})}
+ else if(flatL&&hs.length>=3&&tH<=-.04&&dec(hv)&&last>=ml*.99&&last<=ml*1.1&&!seen.has(key('dt'))){seen.add(key('dt'));push('Descending Triangle','bear',60,e,{pts,lines:[[ls[0],ml,e,ml,'trig',1],[hs[0],up(hs[0]),e,up(e),'fail',1]],target:ml-(hv[0]-ml)})}
+ else if(flatH&&flatL&&span>=20&&(mh-ml)/ml>=.03&&(mh-ml)/ml<=.25&&!seen.has(key('rc'))){const pre=C[Math.max(0,f-20)],dir=C[f]>pre*1.05?1:C[f]<pre*.95?-1:0;if(dir){seen.add(key('rc'));const ht=mh-ml;push(dir>0?'Bullish Rectangle':'Bearish Rectangle',dir>0?'bull':'bear',55,e,{pts,lines:dir>0?[[f,mh,e,mh,'trig',1],[f,ml,e,ml,'fail',1]]:[[f,ml,e,ml,'trig',1],[f,mh,e,mh,'fail',1]],target:dir>0?mh+ht:ml-ht})}}
+ else if(conv&&hs.length>=3&&ls.length>=3&&dec(hv)&&dec(lv)&&tH<=-.03&&tL<=-.015&&!seen.has(key('fw'))){seen.add(key('fw'));push('Falling Wedge','bull',65,e,{pts,lines:[[hs[0],up(hs[0]),e,up(e),'trig',1],[ls[0],dn(ls[0]),e,dn(e),'fail',1]],target:null})}
+ else if(conv&&hs.length>=3&&ls.length>=3&&inc(hv)&&inc(lv)&&tH>=.015&&tL>=.03&&!seen.has(key('rw'))){seen.add(key('rw'));push('Rising Wedge','bear',65,e,{pts,lines:[[ls[0],dn(ls[0]),e,dn(e),'trig',1],[hs[0],up(hs[0]),e,up(e),'fail',1]],target:null})}}}
 /* flags and pennants */
 for(const dir of [1,-1]){const P=dir>0?ph:pl;for(const p of P){const s0=Math.max(0,p-15);let st=p;for(let i=s0;i<p;i++)if(dir>0?Lw[i]<Lw[st]:H[i]>H[st])st=i;const pole=dir>0?H[p]/Lw[st]-1:1-Lw[p]/H[st];if(pole<.1||p-st<3)continue;
  const e=Math.min(p+12,n-1);if(e-p<5)continue;let ok=true;const ht=dir>0?H[p]-Lw[st]:H[st]-Lw[p];for(let i=p+1;i<=e;i++){if(dir>0?(H[i]>H[p]*1.01||Lw[i]<H[p]-ht*.5):(Lw[i]<Lw[p]*.99||H[i]>Lw[p]+ht*.5))ok=false}if(!ok)continue;
- const hs=[],ls=[];for(let i=p+1;i<=e;i++){hs.push([i,H[i]]);ls.push([i,Lw[i]])}const rH=reg(hs),rL=reg(ls),w0=(rH.a+rH.s*(p+1))-(rL.a+rL.s*(p+1)),w1=(rH.a+rH.s*e)-(rL.a+rL.s*e),slope=(rH.s+rL.s)/2;
- if(dir>0){if(rH.s<0&&rL.s>0&&w1<.7*w0)push('Bullish Pennant','bull',60,e,rH.a+rH.s*e,brk(e,i=>C[i]>rH.a+rH.s*i,15));else if(rH.s<0&&rL.s<0&&w1>.6*w0&&w1<1.5*w0)push('Bullish Flag','bull',60,e,rH.a+rH.s*e,brk(e,i=>C[i]>rH.a+rH.s*i,15))}
- else{if(rH.s<0&&rL.s>0&&w1<.7*w0)push('Bearish Pennant','bear',60,e,rL.a+rL.s*e,brk(e,i=>C[i]<rL.a+rL.s*i,15));else if(rH.s>0&&rL.s>0&&w1>.6*w0&&w1<1.5*w0)push('Bearish Flag','bear',60,e,rL.a+rL.s*e,brk(e,i=>C[i]<rL.a+rL.s*i,15))}}}
+ const hs=[],ls=[];for(let i=p+1;i<=e;i++){hs.push([i,H[i]]);ls.push([i,Lw[i]])}const rH=reg(hs),rL=reg(ls),w0=(rH.a+rH.s*(p+1))-(rL.a+rL.s*(p+1)),w1=(rH.a+rH.s*e)-(rL.a+rL.s*e),up=x=>rH.a+rH.s*x,dn=x=>rL.a+rL.s*x;
+ const poleL=dir>0?[st,Lw[st],p,H[p],'edge']:[st,H[st],p,Lw[p],'edge'],pts=[[st,dir>0?Lw[st]:H[st],'Pole start',dir>0?'l':'h'],[p,dir>0?H[p]:Lw[p],'Pole end',dir>0?'h':'l']],bu=dir>0,U=[p+1,up(p+1),e,up(e)],Lo=[p+1,dn(p+1),e,dn(e)];
+ const mkl=bu?[poleL,[...U,'trig',1],[...Lo,'fail',1]]:[poleL,[...Lo,'trig',1],[...U,'fail',1]],tg=bu?up(e)+ht:dn(e)-ht;
+ if(dir>0){if(rH.s<0&&rL.s>0&&w1<.7*w0)push('Bullish Pennant','bull',60,e,{pts,lines:mkl,target:tg});else if(rH.s<0&&rL.s<0&&w1>.6*w0&&w1<1.5*w0)push('Bullish Flag','bull',60,e,{pts,lines:mkl,target:tg})}
+ else{if(rH.s<0&&rL.s>0&&w1<.7*w0)push('Bearish Pennant','bear',60,e,{pts,lines:mkl,target:tg});else if(rH.s>0&&rL.s>0&&w1>.6*w0&&w1<1.5*w0)push('Bearish Flag','bear',60,e,{pts,lines:mkl,target:tg})}}}
 /* cup and handle */
 for(let j=0;j<ph.length;j++)for(let k=j+1;k<ph.length;k++){const r1=ph[j],r2=ph[k],w=r2-r1;if(w<30||w>130||!near(H[r1],H[r2],.05))continue;const bt=minL(r1,r2),depth=1-Lw[bt]/Math.min(H[r1],H[r2]);if(depth<.12||depth>.5)continue;const pos=(bt-r1)/w;if(pos<.3||pos>.7)continue;
  const q1=C[r1+Math.round(w*.25)],q3=C[r1+Math.round(w*.75)],top=Math.min(H[r1],H[r2]),thr=Lw[bt]+(top-Lw[bt])*.42;if(q1>thr||q3>thr)continue;
  const hEnd=Math.min(n-1,r2+25);if(hEnd-r2<5)continue;const hl=minL(r2,hEnd),pull=1-Lw[hl]/H[r2];if(pull<.03||pull>.15||Lw[hl]<Lw[bt]+(top-Lw[bt])*.5)continue;let hOK=true;for(let i=r2;i<=hl;i++)if(H[i]>H[r2]*1.02)hOK=false;if(!hOK)continue;
- push('Cup and Handle','bull',75,hl,H[r2],brk(hl,i=>C[i]>H[r2],30))}
+ const y0=H[r1],y1=Lw[bt],y2=H[r2],par=x=>y0*(x-bt)*(x-r2)/((r1-bt)*(r1-r2))+y1*(x-r1)*(x-r2)/((bt-r1)*(bt-r2))+y2*(x-r1)*(x-bt)/((r2-r1)*(r2-bt)),curve=[];
+ for(let q=0;q<=24;q++){const x=Math.round(r1+(r2-r1)*q/24);if(!curve.length||curve[curve.length-1][0]!==x)curve.push([x,par(x)])}
+ push('Cup and Handle','bull',75,hl,{pts:[[r1,H[r1],'Left rim','h'],[bt,Lw[bt],'Cup bottom','l'],[r2,H[r2],'Right rim','h'],[hl,Lw[hl],'Handle low','l']],curve,lines:[[r2,H[r2],hl,Lw[hl],'edge'],[r1,H[r2],hl,H[r2],'trig',1],[r2,Lw[hl],hl,Lw[hl],'fail',1]],target:H[r2]+(H[r2]-Lw[bt])})}
 /* rounding bottom / top */
+const rb=[];
 for(const len of [40,60,90]){for(let e=len;e<n;e+=4){const s=e-len,pts=[];for(let i=s;i<=e;i++)pts.push([(i-s)/len,C[i]]);const m=pts.length,xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
  let S=[[0,0,0],[0,0,0],[0,0,0]],T=[0,0,0];for(let i=0;i<m;i++){const x=xs[i],y=ys[i],r=[1,x,x*x];for(let a=0;a<3;a++){T[a]+=r[a]*y;for(let z=0;z<3;z++)S[a][z]+=r[a]*r[z]}}
  const det=M3=>M3[0][0]*(M3[1][1]*M3[2][2]-M3[1][2]*M3[2][1])-M3[0][1]*(M3[1][0]*M3[2][2]-M3[1][2]*M3[2][0])+M3[0][2]*(M3[1][0]*M3[2][1]-M3[1][1]*M3[2][0]),d=det(S);if(!d)continue;
  const col=(c0)=>{const X=S.map((r,i)=>r.map((v,j)=>j===c0?T[i]:v));return det(X)/d},c0=col(0),c1=col(1),c2=col(2),my=avg(ys);let ssr=0,sst=0;for(let i=0;i<m;i++){const f=c0+c1*xs[i]+c2*xs[i]**2;ssr+=(ys[i]-f)**2;sst+=(ys[i]-my)**2}const r2=1-ssr/(sst||1);if(r2<.7)continue;
  const vx=-c1/(2*c2);if(vx<.3||vx>.7)continue;const rim=Math.min(ys[0],ys[m-1]),extreme=c0+c1*vx+c2*vx*vx,bottom=c2>0,depth=bottom?(rim-extreme)/rim:(extreme-rim)/rim;if(depth<.08)continue;
- if(bottom&&ys[m-1]<ys[0]*.9)continue;if(!bottom&&ys[m-1]>ys[0]*1.1)continue;const nm=bottom?'Rounding Bottom':'Rounding Top';if(out.some(o=>o.nm===nm&&Math.abs(o.i-e)<len/2))continue;
- const lvl=bottom?Math.max(ys[0],ys[m-1]):Math.min(ys[0],ys[m-1]);push(nm,bottom?'bull':'bear',60,e,lvl,brk(e,i=>bottom?C[i]>lvl:C[i]<lvl,25))}}
+ if(bottom&&ys[m-1]<ys[0]*.9)continue;if(!bottom&&ys[m-1]>ys[0]*1.1)continue;const nm=bottom?'Rounding Bottom':'Rounding Top';if(rb.some(o=>o.nm===nm&&Math.abs(o.e-e)<len/2))continue;rb.push({nm,e});
+ const lvl=bottom?Math.max(ys[0],ys[m-1]):Math.min(ys[0],ys[m-1]),curve=[];for(let q=0;q<=24;q++){const x=s+Math.round(len*q/24),xn=(x-s)/len;if(!curve.length||curve[curve.length-1][0]!==x)curve.push([x,c0+c1*xn+c2*xn*xn])}
+ const vi=Math.round(s+vx*len),dep=Math.abs(lvl-extreme);
+ push(nm,bottom?'bull':'bear',60,e,{pts:[[s,ys[0],'Start',bottom?'h':'l'],[vi,extreme,bottom?'Saucer low':'Dome high',bottom?'l':'h'],[e,ys[m-1],'',bottom?'h':'l']],curve,lines:[[s,lvl,e,lvl,'trig',1],[vi,extreme,e,extreme,'fail',1]],target:bottom?lvl+dep:lvl-dep})}}
 /* diamond tops and bottoms */
+const dm=[];
 for(const len of [40,64]){for(let e=len;e<n;e+=4){const s=e-len,q=len/4,rs=[0,1,2,3].map(k=>{const a=Math.round(s+k*q),z=Math.round(s+(k+1)*q);return Math.max(...H.slice(a,z+1))-Math.min(...Lw.slice(a,z+1))});
  const hiQ=[0,1,2,3].map(k=>Math.max(...H.slice(Math.round(s+k*q),Math.round(s+(k+1)*q)+1))),loQ=[0,1,2,3].map(k=>Math.min(...Lw.slice(Math.round(s+k*q),Math.round(s+(k+1)*q)+1))),widest=Math.max(rs[1],rs[2]);if(!(widest>=1.6*rs[0]&&widest>=1.6*rs[3]&&(hiQ[1]>hiQ[0]||hiQ[2]>hiQ[0])&&(loQ[1]<loQ[0]||loQ[2]<loQ[0])&&hiQ[3]<Math.max(hiQ[1],hiQ[2])&&loQ[3]>Math.min(loQ[1],loQ[2])))continue;const pre=C[Math.max(0,s-20)],dir=C[s]>pre*1.05?1:C[s]<pre*.95?-1:0;if(!dir)continue;
- const nm=dir>0?'Diamond Top':'Diamond Bottom';if(out.some(o=>o.nm===nm&&Math.abs(o.i-e)<len/2))continue;const hi=Math.max(...H.slice(Math.round(s+2*q),e+1)),lo=Math.min(...Lw.slice(Math.round(s+2*q),e+1));push(nm,dir>0?'bear':'bull',60,e,dir>0?lo:hi,brk(e,i=>dir>0?C[i]<lo:C[i]>hi,25))}}
+ const nm=dir>0?'Diamond Top':'Diamond Bottom';if(dm.some(o=>o.nm===nm&&Math.abs(o.e-e)<len/2))continue;dm.push({nm,e});const m2=Math.round(s+2*q),hi=Math.max(...H.slice(m2,e+1)),lo=Math.min(...Lw.slice(m2,e+1)),a1=Math.round(s+q),a2=Math.round(s+3*q),ti=maxH(a1,a2),bi2=minL(a1,a2),lm=(H[s]+Lw[s])/2,rm=(H[e]+Lw[e])/2;
+ push(nm,dir>0?'bear':'bull',60,e,{pts:[[ti,H[ti],'Widest high','h'],[bi2,Lw[bi2],'Widest low','l']],lines:[[s,lm,ti,H[ti],'edge'],[ti,H[ti],e,rm,'edge'],[s,lm,bi2,Lw[bi2],'edge'],[bi2,Lw[bi2],e,rm,'edge'],dir>0?[m2,lo,e,lo,'trig',1]:[m2,hi,e,hi,'trig',1],dir>0?[m2,hi,e,hi,'fail',1]:[m2,lo,e,lo,'fail',1]],target:null})}}
 /* bump and run reversal */
-for(const top of [true,false]){const P=top?ph:pl;for(const p of P){if(p<60||p>=n-1)continue;const lead=[],bump=[];for(let i=p-60;i<p-20;i++)lead.push([i,C[i]]);for(let i=p-20;i<=p;i++)bump.push([i,C[i]]);const rl=reg(lead),rb=reg(bump);
- if(top?!(rl.s>0&&rb.s>=2*rl.s):!(rl.s<0&&rb.s<=2*rl.s))continue;const tl=x=>rl.a+rl.s*x;if(top?H[p]<tl(p)*1.2:Lw[p]>tl(p)*.8)continue;
- const bi=brk(p,i=>top?C[i]<tl(i):C[i]>tl(i),40);if(bi<0)continue;push(top?'Bearish Bump and Run Reversal':'Bump and Run Reversal',top?'bear':'bull',65,bi,tl(bi),bi)}}
+for(const top of [true,false]){const P=top?ph:pl;for(const p of P){if(p<60||p>=n-1)continue;const lead=[],bump=[];for(let i=p-60;i<p-20;i++)lead.push([i,C[i]]);for(let i=p-20;i<=p;i++)bump.push([i,C[i]]);const rl=reg(lead),rb2=reg(bump);
+ if(top?!(rl.s>0&&rb2.s>=2*rl.s):!(rl.s<0&&rb2.s<=2*rl.s))continue;const tl=x=>rl.a+rl.s*x;if(top?H[p]<tl(p)*1.2:Lw[p]>tl(p)*.8)continue;
+ let bi=-1;for(let i=p+1;i<n&&i<=p+40;i++)if(top?C[i]<tl(i):C[i]>tl(i)){bi=i;break}if(bi<0)continue;const pk=top?H[p]:Lw[p];
+ push(top?'Bearish Bump and Run Reversal':'Bump and Run Reversal',top?'bear':'bull',65,bi,{conf:bi,pts:[[p,pk,'Bump peak',top?'h':'l']],lines:[[p-60,tl(p-60),bi,tl(bi),'trig'],[p,pk,bi,pk,'fail',1]],target:null})}}
 const res=[];out.sort((x,y)=>x.i-y.i).forEach(o=>{if(!res.some(r=>r.nm===o.nm&&Math.abs(r.i-o.i)<8))res.push(o)});return res.slice(-80)}
 const scan=(b,o={})=>{const r=candles(b);return o.formations===false?r:r.concat(formations(b))};
 const last=b=>{const n=b.length;return candles(b).filter(e=>e.i===n-1&&e.k!=='gap')};
