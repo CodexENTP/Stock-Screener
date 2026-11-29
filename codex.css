@@ -53,3 +53,6 @@ dialog{width:min(520px,92vw);background:var(--panel);color:var(--text);border:1p
 .tw table tr:hover td:first-child{background:#13294a}
 
 .ohlcbox{position:absolute;top:8px;right:86px;z-index:12;text-align:right;font:12px/1.55 -apple-system,"Segoe UI",Roboto,sans-serif;color:#d1d4dc;background:rgba(14,23,38,.85);border:1px solid #1f2d44;border-radius:6px;padding:3px 9px;pointer-events:none;white-space:nowrap}.ohlcbox:empty{display:none}
+
+.pop .pp{margin:6px 0}.pop .ph2{margin:12px 0 4px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#e0a568}.pop .lvl{margin:5px 0;padding:7px 9px;border-radius:6px;border:1px solid;line-height:1.45}.pop .lvl.g{background:rgba(102,187,106,.12);border-color:rgba(102,187,106,.5);color:#c4ebc6}.pop .lvl.r{background:rgba(229,115,115,.12);border-color:rgba(229,115,115,.5);color:#f6c1c1}.pop .bl{margin:4px 0 4px 16px;position:relative;color:#c3c8d2}.pop .bl:before{content:'\2022';position:absolute;left:-13px;color:#9aa0a6}.pop .bl b{color:#e6e9ef}
+.pop .pm{white-space:normal}

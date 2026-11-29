@@ -104,6 +104,10 @@ const ok=nd==='macd'?mo:nd==='rsi'?ro:nd==='both'?mo&&ro:mo||ro,chips=nd==='macd
 return{ok:ok?1:0,score:nd==='macd'?ms*50:nd==='rsi'?r2*50:Math.round((ms+r2)/4*100),chips}}
 if(f.strat==='golden'){const x=I.crossScore(b,'golden');if(!x)return{ok:0};const sOk=f.gcStage==='either'||x.stage===f.gcStage;
 return{ok:sOk&&x.score>=+(f.gcMin||50)?1:0,score:x.score,chips:[x.name+(x.weak?' (price below averages)':''),x.label+' ('+x.score+')']}}
+if(f.strat==='form'){const X=window.CXP;if(!X)return{ok:0};const nl=b.length-1,cl=b[nl].c,ago=e=>nl-(e.status==='confirmed'?e.conf:e.i);
+let ev=X.formations(b).filter(e=>e.dr==='bull'&&(e.status==='forming'||e.status==='confirmed')&&(!f.formType||f.formType==='any'||e.nm===f.formType)&&(f.formStatus==='either'||e.status===(f.formStatus||'forming'))&&ago(e)<=+(f.formRecent||10));
+if(!ev.length)return{ok:0};ev.sort((x,y)=>ago(x)-ago(y)||y.w-x.w);const e=ev[0],pb=(e.tNow/cl-1)*100,pf=(e.fNow/cl-1)*100;
+return{ok:1,score:null,chips:[e.nm+' ('+e.status+')','Breakout $'+e.tNow.toFixed(2)+' ('+Math.abs(pb).toFixed(1)+'% '+(pb>=0?'above':'below')+' price)','Failure $'+e.fNow.toFixed(2)+' ('+Math.abs(pf).toFixed(1)+'% '+(pf>=0?'above':'below')+' price)']}}
 if(f.strat==='ichi'){const x=I.ichi(b);if(!x)return{ok:0};return{ok:x.score>=+f.ichiMin?1:0,score:x.score,chips:x.met}}
 return{ok:0}};
 /* ---------- scoring ---------- */

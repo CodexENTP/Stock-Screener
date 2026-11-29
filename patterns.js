@@ -180,11 +180,18 @@ const prior=(a,dir,look=30,pct=.07)=>{const s=Math.max(0,a-look);return dir>0?Ma
 const at=(l,x)=>l[2]===l[0]?l[1]:l[1]+(l[3]-l[1])*(x-l[0])/(l[2]-l[0]),f2=x=>x.toFixed(2),dt=i=>b[i].t.slice(0,10);
 function post(ev){const g=ev.g,bull=ev.dr==='bull',t=g.lines.find(l=>l[4]==='trig'),f=g.lines.find(l=>l[4]==='fail'),e=ev.i,gd=GD[ev.nm]||['the breakout level','the failure level',''];
 let conf=g.conf!=null?g.conf:-1,fl=-1;for(let i=e+1;i<n;i++){const c=C[i];if(conf<0&&(bull?c>at(t,i):c<at(t,i)))conf=i;if(fl<0&&(bull?c<at(f,i):c>at(f,i)))fl=i}
-const st=fl>=0&&(conf<0||fl<conf)?'failed':conf>=0&&fl>=0?'confirmed, then failed':conf>=0?'confirmed':'forming';ev.status=st;ev.conf=conf;ev.fail=fl;ev.lvl=at(t,e);
-const tp=at(t,e),fp=at(f,e),dir=bull?['above','below']:['below','above'],now=at(t,n-1);
-let s1=st==='forming'?'Forming. Price has not closed beyond either level yet.':st==='confirmed'?`Breakout confirmed on ${dt(conf)} (closed ${dir[0]} ${gd[0]}).`:st==='failed'?`Failed on ${dt(fl)}. Price closed ${dir[1]} ${gd[1]} before any breakout.`:`Broke out on ${dt(conf)}, then failed on ${dt(fl)} (closed ${dir[1]} ${gd[1]}).`;
-const L=[M[ev.nm]||'',`Status: ${s1}`,`Breakout level: ${f2(tp)} at completion (${gd[0]}). A close ${dir[0]} it is the trigger.${st==='forming'&&Math.abs(now-tp)>.005*tp?' The line is now at '+f2(now)+'.':''}`,`Failure level: ${f2(fp)} at completion (${gd[1]}). A close ${dir[1]} it means the formation has failed.`];
-if(g.target!=null)L.push(`Rough measured-move target: ${f2(g.target)} (the pattern height added to the breakout level). Use it only as a reference.`);if(gd[2])L.push(gd[2]);ev.msg=L.join('\n')}
+let st=fl>=0&&(conf<0||fl<conf)?'failed':conf>=0&&fl>=0?'confirmed, then failed':conf>=0?'confirmed':'forming';
+const sl0=l=>l[2]===l[0]?0:(l[3]-l[1])/(l[2]-l[0]);let ax=null;const sd=sl0(t)-sl0(f);if(sd!==0){const x=-(at(t,0)-at(f,0))/sd;if(x>e)ax=Math.round(x)}
+if(st==='forming'&&ax!=null&&ax<=n-1)st='expired';
+ev.status=st;ev.conf=conf;ev.fail=fl;ev.lvl=at(t,e);
+const rT=conf>=0?conf:st==='forming'?n-1:st==='expired'?ax:fl,rF=st==='forming'?n-1:st==='expired'?ax:fl>=0&&st!=='confirmed'?fl:conf;
+ev.end=st==='forming'?n-1:Math.max(e,conf,fl,st==='expired'?ax:0);
+const tp=at(t,e),fp=at(f,e),tn=at(t,rT),fn=at(f,rF),last=C[n-1];ev.tNow=tn;ev.fNow=fn;
+const dir=bull?['above','below']:['below','above'],usd=x=>'$'+f2(x),pct=x=>{const d=(x/last-1)*100;return `${Math.abs(d).toFixed(1)}% ${d>=0?'above':'below'} the last close`},on=i=>st==='forming'?'':` on ${dt(i)}`;
+const s1=st==='forming'?'Forming. Price has not closed beyond either level yet.':st==='expired'?`Expired. Price ran past the point where the two lines meet (${dt(ax)}) without a clean breakout or failure, so this is no longer an actionable setup.`:st==='confirmed'?`Breakout confirmed on ${dt(conf)}. Price closed ${dir[0]} ${gd[0]}.`:st==='failed'?`Failed on ${dt(fl)}. Price closed ${dir[1]} ${gd[1]} before any breakout.`:`Broke out on ${dt(conf)}, then failed on ${dt(fl)} when price closed ${dir[1]} ${gd[1]}.`;
+const sl=(a,b2)=>Math.abs(a-b2)>.005*b2?` The line was ${usd(b2)} when the formation completed.`:'';
+const L=[M[ev.nm]||'','#H Status',s1,'#H Levels to watch',`#G Breakout level ${usd(tn)}${on(rT)}${st==='forming'?' ('+pct(tn)+')':''}. This is ${gd[0]}. A close ${dir[0]} it is the trigger.${sl(tn,tp)}`,`#R Failure level ${usd(fn)}${on(rF)}${st==='forming'?' ('+pct(fn)+')':''}. This is ${gd[1]}. A close ${dir[1]} it means the formation has failed.${sl(fn,fp)}`];
+if(g.target!=null)L.push('#H Rough target',`${usd(g.target)}. This adds the pattern height to the breakout level. Use it only as a reference, not a promise.`);if(gd[2])L.push('#H What to look for',gd[2]);ev.msg=L.join('\n')}
 const push=(nm,dr,w,end,g)=>{const ev={nm,dr,w,k:'formation',i:end,idx:[end],g};post(ev);out.push(ev)};
 /* double and triple tops and bottoms */
 for(const bottom of [true,false]){const P=bottom?pl:ph,V=i=>bottom?Lw[i]:H[i],X=i=>bottom?H[i]:Lw[i],ex=(a,c)=>bottom?maxH(a,c):minL(a,c),tri=new Set(),lo=bottom?'l':'h',hi=bottom?'h':'l',dr=bottom?'bull':'bear';
