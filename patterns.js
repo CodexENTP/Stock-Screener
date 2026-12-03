@@ -145,7 +145,17 @@ add('Bearish Thrusting','bear',45,i=>i>=1&&T(i-1)>0&&up(i-1)&&Lg(i-1)&&dn(i)&&o[
 add('Bearish Windows (Gaps)','bear',35,i=>i>=1&&h[i]<l[i-1]&&l[i-1]-h[i]>=.5*aR[i]?[i-1,i]:null,'gap');
 add('Advance Block','bear',60,i=>i>=2&&T(i-2)>0&&[i-2,i-1,i].every(up)&&c[i-2]<c[i-1]&&c[i-1]<c[i]&&o[i-1]>o[i-2]&&o[i-1]<=c[i-2]&&o[i]>o[i-1]&&o[i]<=c[i-1]&&bd(i-1)<bd(i-2)&&bd(i)<bd(i-1)&&us(i)>us(i-2)?[i-2,i-1,i]:null);
 add('Deliberation (Stalled Pattern)','bear',55,i=>i>=2&&T(i-2)>0&&up(i-2)&&up(i-1)&&Lg(i-2)&&Lg(i-1)&&c[i-1]>c[i-2]&&up(i)&&Sm(i)&&Math.abs(o[i]-c[i-1])<=.3*aR[i]&&c[i]>=c[i-1]?[i-2,i-1,i]:null);
-for(let i=6;i<n;i++)for(const d of D){let r=null;try{r=d.f(i)}catch(e){}if(r)out.push({nm:d.nm,dr:d.dr,w:d.w,k:d.k,i,idx:r,msg:M[d.nm]||''})}
+const usd=x=>'$'+x.toFixed(2);
+function lvl(d,r,i){const bull=d.dr==='bull',hi=Math.max(...r.map(j=>h[j])),lo=Math.min(...r.map(j=>l[j]));let bo,fl,bn,fn;
+if(d.k==='gap'){if(bull){bo=h[i];fl=h[i-1];bn="the gap candle's high";fn='the bottom edge of the gap, because a close back below it fills the gap'}else{bo=l[i];fl=l[i-1];bn="the gap candle's low";fn='the top edge of the gap, because a close back above it fills the gap'}}
+else if(/Tasuki/.test(d.nm)){if(bull){bo=Math.max(h[i-1],h[i]);fl=h[i-2];bn='the high of the gap-up candle';fn='the high before the gap, because a close below it fills the gap'}else{bo=Math.min(l[i-1],l[i]);fl=l[i-2];bn='the low of the gap-down candle';fn='the low before the gap, because a close above it fills the gap'}}
+else if(/Harami/.test(d.nm)){bo=bull?h[r[0]]:l[r[0]];fl=bull?lo:hi;bn=`the first candle's ${bull?'high':'low'}`;fn=`the ${bull?'lowest low':'highest high'} of the pattern`}
+else if(/Three Methods|Mat Hold/.test(d.nm)){bo=bull?hi:lo;fl=bull?lo:hi;bn=`the ${bull?'highest high':'lowest low'} of the pattern`;fn=`the ${bull?'lowest low':'highest high'} of the pattern`}
+else if(/Tweezer/.test(d.nm)){bo=bull?Math.max(h[r[0]],h[i]):Math.min(l[r[0]],l[i]);fl=bull?lo:hi;bn=`the ${bull?'higher':'lower'} of the two candles' ${bull?'highs':'lows'}`;fn=`the shared ${bull?'low':'high'}`}
+else if(r.length===1){bo=bull?h[i]:l[i];fl=bull?l[i]:h[i];bn=`the candle's ${bull?'high':'low'}`;fn=`the candle's ${bull?'low':'high'}`}
+else{bo=bull?h[i]:l[i];fl=bull?lo:hi;bn=`the ${bull?'high':'low'} of the last candle`;fn=`the ${bull?'lowest low':'highest high'} of the pattern`}
+return{bo,fl,t:[`#H Levels to watch`,`#G Breakout level ${usd(bo)} (${bn}). A close ${bull?'above':'below'} it would confirm the follow-through.`,`#R Failure level ${usd(fl)} (${fn}). A close ${bull?'below':'above'} it would mean the pattern failed.`].join('\n')}}
+for(let i=6;i<n;i++)for(const d of D){let r=null;try{r=d.f(i)}catch(e){}if(r){const note=r.length>1&&d.k!=='gap'?` This is a ${r.length}-candle pattern. All of its candles are highlighted on the chart.`:'';let lv='',bo=null,fl=null;try{const q=lvl(d,r,i);lv='\n'+q.t;bo=q.bo;fl=q.fl}catch(e){}out.push({nm:d.nm,dr:d.dr,w:d.w,k:d.k,i,idx:r,bo,fl,msg:(M[d.nm]||'')+note+lv})}}
 return out}
 /* ---------- chart formations ---------- */
 const GD={

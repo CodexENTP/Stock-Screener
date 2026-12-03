@@ -104,6 +104,10 @@ const ok=nd==='macd'?mo:nd==='rsi'?ro:nd==='both'?mo&&ro:mo||ro,chips=nd==='macd
 return{ok:ok?1:0,score:nd==='macd'?ms*50:nd==='rsi'?r2*50:Math.round((ms+r2)/4*100),chips}}
 if(f.strat==='golden'){const x=I.crossScore(b,'golden');if(!x)return{ok:0};const sOk=f.gcStage==='either'||x.stage===f.gcStage;
 return{ok:sOk&&x.score>=+(f.gcMin||50)?1:0,score:x.score,chips:[x.name+(x.weak?' (price below averages)':''),x.label+' ('+x.score+')']}}
+if(f.strat==='cndl'){const X=window.CXP;if(!X)return{ok:0};const nl=b.length-1,cl=b[nl].c;
+const ev=X.candles(b).filter(e=>e.dr==='bull'&&e.k==='candle'&&nl-e.i<+(f.cndlRecent||1)&&(!f.cndlType||f.cndlType==='any'||e.nm===f.cndlType));if(!ev.length)return{ok:0};
+ev.sort((x,y)=>y.w-x.w||y.i-x.i);const e=ev[0],names=[...new Set(ev.map(z=>z.nm))].slice(0,2),pb=(e.bo/cl-1)*100,pf=(e.fl/cl-1)*100;
+return{ok:1,score:null,chips:[...names,'Breakout $'+e.bo.toFixed(2)+' ('+Math.abs(pb).toFixed(1)+'% '+(pb>=0?'above':'below')+' price)','Failure $'+e.fl.toFixed(2)+' ('+Math.abs(pf).toFixed(1)+'% '+(pf>=0?'above':'below')+' price)']}}
 if(f.strat==='form'){const X=window.CXP;if(!X)return{ok:0};const nl=b.length-1,cl=b[nl].c,ago=e=>nl-(e.status==='confirmed'?e.conf:e.i);
 let ev=X.formations(b).filter(e=>e.dr==='bull'&&(e.status==='forming'||e.status==='confirmed')&&(!f.formType||f.formType==='any'||e.nm===f.formType)&&(f.formStatus==='either'||e.status===(f.formStatus||'forming'))&&ago(e)<=+(f.formRecent||10));
 if(!ev.length)return{ok:0};ev.sort((x,y)=>ago(x)-ago(y)||y.w-x.w);const e=ev[0],pb=(e.tNow/cl-1)*100,pf=(e.fNow/cl-1)*100;
@@ -146,7 +150,7 @@ api.regimeOf=b=>{const c=b.map(x=>x.c),n=c.length,e=(a,k)=>I.ema(a,k)[n-1],s=k=>
 const pts=(c[n-1]>e(c,20)?1:-1)+(c[n-1]>s(50)?1:-1)+(n>=200?(c[n-1]>s(200)?1:-1):0)+(rs>55?1:rs<45?-1:0)+(mh>0?1:-1);
 return{pts,close:c[n-1],t:b[n-1].t,rsi:rs,label:api.regimeLabel(pts)}};
 api.regimeLabel=p=>p<=-4?'Extremely Bearish':p<=-2?'Bearish':p<=1?'Neutral':p<=3?'Bullish':'Extremely Bullish';
-api.regime=async()=>{const[from,till]=api.range(420),m=await api.bqQuotes(['SPY','QQQ'],from,till),o={ts:Date.now()},bars={};for(const s of['SPY','QQQ']){const b=m.get(s);if(!b||b.length<60)throw new Error(s+' price history could not be loaded from Business Quant.');bars[s]=b;o[s]=api.regimeOf(b)}o.pts=(o.SPY.pts+o.QQQ.pts)/2;o.label=api.regimeLabel(Math.round(o.pts));set('regime',o);return{regime:o,bars}};
+api.regime=async()=>{const[from,till]=api.range(420),m=await api.bqQuotes(['SPY','QQQ','DIA'],from,till),o={ts:Date.now()},bars={};for(const s of['SPY','QQQ','DIA']){const b=m.get(s);if(!b||b.length<60){if(s==='DIA')continue;throw new Error(s+' price history could not be loaded from Business Quant.')}bars[s]=b;o[s]=api.regimeOf(b)}const ks=['SPY','QQQ','DIA'].filter(k=>o[k]);o.pts=ks.reduce((t,k)=>t+o[k].pts,0)/ks.length;o.label=api.regimeLabel(Math.round(o.pts));set('regime',o);return{regime:o,bars}};
 /* ---------- lists ---------- */
 api.listAdd=(k,item,idf='t')=>{const l=get(k,[]);if(!l.some(x=>x[idf]===item[idf])){l.push(item);set(k,l);return true}return false};
 api.listDel=(k,t,idf='t')=>set(k,get(k,[]).filter(x=>x[idf]!==t));
@@ -154,7 +158,7 @@ api.toggleWatch=(t,name,price)=>{if(get('watch',[]).some(x=>x.t===t)){api.listDe
 api.blacklist=t=>{api.listAdd('black',{t,added:today()});api.listDel('watch',t);set('results',get('results',[]).filter(r=>r.t!==t))};
 api.paperAdd=(t,shares,entry,snap)=>{const l=get('paper',[]);l.push({id:Date.now(),t,shares:+shares,entry:+entry,stop:+(entry*.95).toFixed(4),opened:today(),snap:snap||null,exit:null,closed:null});set('paper',l)};
 /* ---------- page chrome ---------- */
-api.chrome=(active,title)=>{const nav=[['index.html','Screener','screener'],['portfolio.html','Watch &amp; Paper','portfolio'],['diagnostics.html','Diagnostics','diag']];
+api.chrome=(active,title)=>{const nav=[['index.html','Screener','screener'],['portfolio.html','Watch &amp; Paper','portfolio'],['chart.html?s=SPY','Markets','markets'],['diagnostics.html','Diagnostics','diag']];
 document.body.insertAdjacentHTML('afterbegin',`<header class="top"><a class="brand" href="index.html"><img class="ca" src="codex-ca.png" alt="" onerror="this.style.display='none'"><div><img class="word" src="codex-word.png" alt="" onerror="this.outerHTML='<div class=txt>CODEX</div>'"><div class="sub">ANALYTICS</div></div></a><div class="divider"></div><div class="tool"><b>Stock Screener</b><small>${title}</small></div><nav>${nav.map(n=>`<a href="${n[0]}" class="${n[2]===active?'on':''}">${n[1]}</a>`).join('')}<button id="setBtn">Settings</button></nav></header>`);
 document.body.insertAdjacentHTML('beforeend',`<div id="usage"></div><dialog id="setDlg"><h2>Settings</h2><label>Business Quant API key</label><input id="sBq" type="password" autocomplete="off"><label>Twelve Data API key</label><input id="sTd" type="password" autocomplete="off"><div class="grid" style="margin-top:6px"><div><label>Business Quant daily budget</label><input id="sBl" type="number"></div><div><label>Twelve Data per day</label><input id="sTdd" type="number"></div><div><label>Twelve Data per minute</label><input id="sTm" type="number"></div></div><p class="muted">Business Quant powers the scan. Twelve Data is only used for the 4H entry check and the chart window, so it is optional until you want those. Keys stay in this browser only.</p><div class="row"><button class="b" id="sSave">Save</button><button class="b ghost" id="sReset">Reset today's counters</button><button class="b ghost" id="sClose">Close</button></div></dialog>`);
 const d=document.getElementById('setDlg'),v=id=>document.getElementById(id);
